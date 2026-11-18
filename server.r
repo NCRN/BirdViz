@@ -154,7 +154,7 @@ shinyServer(function(input,output,session){
                   <a class='improve-park-tiles' href='http://www.nps.gov/npmap/park-tiles/improve/' 
                   target='_blank'>Improve Park Tiles</a>")
   # load mapbox key from 'secrets' file
-  source(secrets.R)
+  source("./secrets.R")
   NPSbasic<-paste0("https://atlas-stg.geoplatform.gov/styles/v1/atlas-user/ck58pyquo009v01p99xebegr9/tiles/256/{z}/{x}/{y}@2x?access_token=", mapboxKey)
   
   NPSimagery=paste0("https://atlas-stg.geoplatform.gov/styles/v1/atlas-user/ck72fwp2642dv07o7tbqinvz4/tiles/256/{z}/{x}/{y}@2x?access_token=", mapboxKey)
