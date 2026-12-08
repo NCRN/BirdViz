@@ -759,7 +759,7 @@ shinyServer(function(input,output,session){
   PlotDetectTitle<-reactive({paste0(PlotBirdName(),"s Detected per Point in ",PlotParkName() )})  
   
   PlotDetectCaption<-reactive({paste0("Average (mean) number of ",PlotBirdName()," detected per point in ",PlotParkName(), " at ", 
-                                      PlotBandOut(),". The horizontal axis indicates the year, with the number of points monitored in parenthesis. The vertical 
+                                      PlotBandOut(),". The horizontal axis indicates the year, with the number of points monitored at each visit in parenthesis. The vertical 
           axis indicates the number of birds deteced divided by the number of points monitored. Additional birds were likely present 
           at the points, but not detected.")
   })
@@ -784,7 +784,7 @@ shinyServer(function(input,output,session){
   PlotRichnessTitle<-reactive({paste0("Number of Species Detected in ", PlotParkName())})
   
   PlotRichnessCaption<-reactive({paste0("Number of bird species detected during monitoring in ",PlotParkName()," at ",PlotBandOut(),
-    ". The horizontal axis indicates the year, with the number of points monitored in parenthesis. The vertical axis indicates the 
+    ". The horizontal axis indicates the year, with the number of points monitored at each visit in parenthesis. The vertical axis indicates the 
     number of birds species detected during monitoring. Additional bird species were likely present at the points, but not detected.")})
   
   observe({
@@ -807,7 +807,7 @@ shinyServer(function(input,output,session){
   PlotBCITitle<-reactive({paste0("Bird Community Index for ",PlotParkName())})
   
   PlotBCICaption<-reactive({paste0("Bird Community Index (BCI) for ",PlotParkName()," at ", PlotBandOut(),
-      ". The horizontal axis indicates the year, with the number of points monitored in parenthesis.  
+      ". The horizontal axis indicates the year, with the number of points monitored at each visit in parenthesis.  
       The points on the graph denote the average (mean) BCI for points monitored during each year for the selected visits.")})
   
   output$BCICaption<-renderText({
