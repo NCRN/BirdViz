@@ -16,7 +16,9 @@ pkgs <- c(
   'htmlwidgets',
   'Hmisc',
   'jsonlite',
-  'readr'
+  'readr', 
+  'here', 
+  'lubridate'
 )
 renv::install(pkgs, rebuild=T, prompt=F)
 renv::install("NCRN/NCRNBirds@master", rebuild = TRUE, prompt = FALSE)

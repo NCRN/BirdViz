@@ -769,7 +769,8 @@ shinyServer(function(input,output,session){
       output$DetectsPlot <- renderPlot({
         req(input$ParkPlot, input$PlotSpecies)
         detectsPlot(object= PlotParkUse(),band=PlotBandUse(),AOU=input$PlotSpecies, visits =PlotVisitUse(),
-                    max=(input$PlotVisit=="All"), plot_title = "")
+                    max=(input$PlotVisit=="All"), plot_title = "") + 
+          ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
       })}
   })
   
@@ -790,7 +791,8 @@ shinyServer(function(input,output,session){
     if(input$GraphOutputs=="Richness"){
       output$RichnessPlot <- renderPlot({
         req(input$ParkPlot)
-        richnessPlot(object= PlotParkUse(), band=PlotBandUse(), visits=PlotVisitUse(),  plot_title = "")
+        richnessPlot(object= PlotParkUse(), band=PlotBandUse(), visits=PlotVisitUse(),  plot_title = "") + 
+          ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
       })
     }
   })
@@ -818,7 +820,9 @@ shinyServer(function(input,output,session){
       output$BCIPlot <- renderPlot({
         withProgress(message="Calculating...  Please Wait",value=1,{
         req(input$ParkPlot)
-        BCIPlot(object= PlotParkUse(), band=PlotBandUse(), visits=PlotVisitUse(), caption=F, type={if(Network == "NETN") "NETN_Forest_BCI" else "Cent_Appal"} )
+        BCIPlot(object= PlotParkUse(), band=PlotBandUse(), visits=PlotVisitUse(), 
+                caption=F, type={if(Network == "NETN") "NETN_Forest_BCI" else "Cent_Appal"} ) + 
+          ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
       })
       })  
     }
