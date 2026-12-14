@@ -31,7 +31,28 @@ ParkBounds<-read.csv(file="./Data/boundboxes.csv", as.is=TRUE)
 
 shinyServer(function(input,output,session){
   
-
+## calculate the maximum number of species observed at a point in the focal park, which we'll use to set the color bands for the map points
+ # for "all" visits
+   maxRichnessColor <- map(BirdData, .f = function(x) {
+    c(# for band 1 
+    birdRichness(x, byYear = TRUE, byPoint = TRUE, band = 1) |> 
+      select(Richness) |> 
+      max(),
+    # for band 2
+    birdRichness(x, byYear = TRUE, byPoint = TRUE, band = 2) |> 
+      select(Richness) |> 
+      max(),
+    # for band 3 
+    birdRichness(x, byYear = TRUE, byPoint = TRUE, band = 3) |> 
+      select(Richness) |> 
+      max()
+    ) |> 
+      max()
+  }) |> 
+    suppressWarnings() |> 
+    purrr::list_simplify() |> 
+    max()
+  
   
   #### Toggles ####
   observe({
@@ -208,7 +229,7 @@ shinyServer(function(input,output,session){
   
   circleData<-reactive({
     req(input$MapValues, input$MapVisit)
-    req(MapBandUse() | is.na(MapBandUse()) ) # needed as NA indicates "any distace" here.
+    req(MapBandUse() | is.na(MapBandUse()) ) # needed as NA indicates "any distance" here.
     P<-getPoints(BirdData,years=input$MapYear)
     switch(input$MapValues,
            
@@ -246,11 +267,15 @@ shinyServer(function(input,output,session){
            bci="Bird Community Index")
   })
   
-  #### Color funciton for circles ####
+  #### Color function for circles ####
   MapColors<-reactive({
     req(circleData()$Values)
     switch(input$MapValues,
-           richness= colorNumeric(palette="viridis",domain=circleData()$Values, reverse = TRUE),
+           richness= colorNumeric(palette="viridis",
+                                  domain = c(0,maxRichnessColor +2)# 
+                                    #circleData()$Values
+                                  ,
+                                  reverse = TRUE),
            individual=colorFactor(palette="viridis", domain=0:8,reverse = TRUE),
            bci=colorFactor(palette="BuGn",ordered = TRUE,
                            domain=c("Low Integrity","Medium Integrity","High Integrity","Highest Integrity"))
