@@ -59,6 +59,7 @@ shinyServer(function(input,output,session){
     ### Maps
     toggle( id="SpeciesControls" , condition= (input$MapValues=="individual"))
     toggleState( id='SpeciesValues', condition=( input$MapSpecies!=""))
+    toggle(id = "ColorOptionSelector", condition = (input$MapValues == "richness"))
     toggle(id="EBirdTitle", condition=(input$MapValues=="individual"))
     toggle(id="MapEBird", condition = (input$MapValues=="individual"))
     toggle(id="MapEBirdDays", condition =(input$MapEBird & input$MapValues=="individual")) 
@@ -271,14 +272,15 @@ shinyServer(function(input,output,session){
   MapColors<-reactive({
     req(circleData()$Values)
     switch(input$MapValues,
-           # richness= colorNumeric(palette="viridis",
-           #                        domain = #(0,maxRichnessColor +2),#
-           #                        circleData()$Values,
-           #                        reverse = TRUE),
-           richness = colorBin(palette = c("red", "yellow","green", "blue"),
-                               bins = c(0,1,10, 20, 30),
-                               pretty = FALSE,
-                               domain = c(0,maxRichnessColor +2)),
+           richness = switch(input$MapColorType,
+                             continuous = colorNumeric(palette="viridis",
+                                                       domain = #(0,maxRichnessColor +2),#
+                                                         circleData()$Values,
+                                                       reverse = TRUE),
+                             binned = colorBin(palette = c("red", "yellow","green", "blue"),
+                                               bins = c(0,1,10, 20, 30),
+                                               pretty = FALSE,
+                                               domain = c(0,maxRichnessColor +2))),
            individual=colorFactor(palette="viridis", domain=0:8,reverse = TRUE),
            bci=colorFactor(palette="BuGn",ordered = TRUE,
                            domain=c("Low Integrity","Medium Integrity","High Integrity","Highest Integrity"))

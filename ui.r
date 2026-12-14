@@ -44,7 +44,10 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
 
       tags$div(title="Display maximum bird observations across all visits, or observations from a single visit", 
                uiOutput("MapVisitSelect")),
-
+      
+      tags$div(id = "ColorOptionSelector", title = "Should the color key for species richness be continuous or binned?", 
+               radioButtons(inputId = "MapColorType", label = "ColorType:", choices = c("continuous", "binned"), inline = TRUE)),
+      
       actionButton(inputId="AboutMap", class="btn btn-primary", label="About the map...")),
     
     #### Zoom Box ####
@@ -60,7 +63,7 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
                         uiOutput("MapBandZoomSelect")
                )
     )#,
-    ####  Map Layer BoX ####
+    ####  Map Layer Box ####
     # div(class="panel panel-default controls",id="ExtraLayerPanel",
     #            h4("Additional Layers", class="panel-heading"),
     #            tags$div(title="Add additional informtaion to the parks on the map.",
