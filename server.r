@@ -271,11 +271,14 @@ shinyServer(function(input,output,session){
   MapColors<-reactive({
     req(circleData()$Values)
     switch(input$MapValues,
-           richness= colorNumeric(palette="viridis",
-                                  domain = c(0,maxRichnessColor +2)# 
-                                    #circleData()$Values
-                                  ,
-                                  reverse = TRUE),
+           # richness= colorNumeric(palette="viridis",
+           #                        domain = #(0,maxRichnessColor +2),#
+           #                        circleData()$Values,
+           #                        reverse = TRUE),
+           richness = colorBin(palette = c("red", "yellow","green", "blue"),
+                               bins = c(0,1,10, 20, 30),
+                               pretty = FALSE,
+                               domain = c(0,maxRichnessColor +2)),
            individual=colorFactor(palette="viridis", domain=0:8,reverse = TRUE),
            bci=colorFactor(palette="BuGn",ordered = TRUE,
                            domain=c("Low Integrity","Medium Integrity","High Integrity","Highest Integrity"))
