@@ -38,13 +38,35 @@ birdXaxis <- function(object, years, visits) {
 
 shinyServer(function(input,output,session){
   
-
+## calculate the maximum number of species observed at a point in the focal park, which we'll use to set the color bands for the map points
+ # for "all" visits
+   maxRichnessColor <- map(BirdData, .f = function(x) {
+    c(# for band 1 
+    birdRichness(x, byYear = TRUE, byPoint = TRUE, band = 1) |> 
+      select(Richness) |> 
+      max(),
+    # for band 2
+    birdRichness(x, byYear = TRUE, byPoint = TRUE, band = 2) |> 
+      select(Richness) |> 
+      max(),
+    # for band 3 
+    birdRichness(x, byYear = TRUE, byPoint = TRUE, band = 3) |> 
+      select(Richness) |> 
+      max()
+    ) |> 
+      max()
+  }) |> 
+    suppressWarnings() |> 
+    purrr::list_simplify() |> 
+    max()
+  
   
   #### Toggles ####
   observe({
     ### Maps
     toggle( id="SpeciesControls" , condition= (input$MapValues=="individual"))
     toggleState( id='SpeciesValues', condition=( input$MapSpecies!=""))
+    toggle(id = "ColorOptionSelector", condition = (input$MapValues == "richness"))
     toggle(id="EBirdTitle", condition=(input$MapValues=="individual"))
     toggle(id="MapEBird", condition = (input$MapValues=="individual"))
     toggle(id="MapEBirdDays", condition =(input$MapEBird & input$MapValues=="individual")) 
@@ -156,6 +178,17 @@ shinyServer(function(input,output,session){
                   &copy; <a href='http://openstreetmap.org/copyright' target='_blank'>OpenStreetMap</a> contributors | 
                   <a class='improve-park-tiles' href='http://www.nps.gov/npmap/park-tiles/improve/' 
                   target='_blank'>Improve Park Tiles</a>")
+  # load mapbox key from 'secrets' file
+  source("./secrets.R")
+  NPSbasic<-paste0("https://atlas-stg.geoplatform.gov/styles/v1/atlas-user/ck58pyquo009v01p99xebegr9/tiles/256/{z}/{x}/{y}@2x?access_token=", mapboxKey)
+  
+  NPSimagery=paste0("https://atlas-stg.geoplatform.gov/styles/v1/atlas-user/ck72fwp2642dv07o7tbqinvz4/tiles/256/{z}/{x}/{y}@2x?access_token=", mapboxKey)
+  
+  NPSslate=paste0("https://atlas-stg.geoplatform.gov/styles/v1/atlas-user/ck5cpvc2e0avf01p9zaw4co8o/tiles/256/{z}/{x}/{y}@2x?access_token=", mapboxKey)
+  
+  NPSlight=paste0("https://atlas-stg.geoplatform.gov/styles/v1/atlas-user/ck5cpia2u0auf01p9vbugvcpv/tiles/256/{z}/{x}/{y}@2x?access_token=", mapboxKey)
+  
+  
   
   ## Add tiles
   observe({
@@ -200,7 +233,7 @@ shinyServer(function(input,output,session){
   
   circleData<-reactive({
     req(input$MapValues, input$MapVisit)
-    req(MapBandUse() | is.na(MapBandUse()) ) # needed as NA indicates "any distace" here.
+    req(MapBandUse() | is.na(MapBandUse()) ) # needed as NA indicates "any distance" here.
     P<-getPoints(BirdData,years=input$MapYear)
     switch(input$MapValues,
            
@@ -238,11 +271,19 @@ shinyServer(function(input,output,session){
            bci="Bird Community Index")
   })
   
-  #### Color funciton for circles ####
+  #### Color function for circles ####
   MapColors<-reactive({
     req(circleData()$Values)
     switch(input$MapValues,
-           richness= colorNumeric(palette="viridis",domain=circleData()$Values, reverse = TRUE),
+           richness = switch(input$MapColorType,
+                             continuous = colorNumeric(palette="viridis",
+                                                       domain = #(0,maxRichnessColor +2),#
+                                                         circleData()$Values,
+                                                       reverse = TRUE),
+                             binned = colorBin(palette = c("red", "yellow","green", "blue"),
+                                               bins = c(0,1,10, 20, 30),
+                                               pretty = FALSE,
+                                               domain = c(0,maxRichnessColor +2))),
            individual=colorFactor(palette="viridis", domain=0:8,reverse = TRUE),
            bci=colorFactor(palette="BuGn",ordered = TRUE,
                            domain=c("Low Integrity","Medium Integrity","High Integrity","Highest Integrity"))
@@ -752,7 +793,7 @@ shinyServer(function(input,output,session){
   PlotDetectTitle<-reactive({paste0(PlotBirdName(),"s Detected per Point in ",PlotParkName() )})  
   
   PlotDetectCaption<-reactive({paste0("Average (mean) number of ",PlotBirdName()," detected per point in ",PlotParkName(), " at ", 
-                                      PlotBandOut(),". The horizontal axis indicates the year, with the number of points monitored in parenthesis. The vertical 
+                                      PlotBandOut(),". The horizontal axis indicates the year, with the number of points monitored at each visit in parenthesis. The vertical 
           axis indicates the number of birds deteced divided by the number of points monitored. Additional birds were likely present 
           at the points, but not detected.")
   })
@@ -763,6 +804,7 @@ shinyServer(function(input,output,session){
         req(input$ParkPlot, input$PlotSpecies)
         df <- detectsPlot(object = PlotParkUse(), band = PlotBandUse(), AOU = input$PlotSpecies, visits = PlotVisitUse(),
                           max = (input$PlotVisit == "All"), plot = FALSE) %>% ungroup()
+        #+ ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
         plotly::plot_ly(df, 
                         hoverinfo = "text", 
                         text = ~paste0("Year: ", Year, "<br>Visit: ", visit, "<br>Mean birds per point: ", round(Mean, 2)),
@@ -787,7 +829,7 @@ shinyServer(function(input,output,session){
   PlotRichnessTitle<-reactive({paste0("Number of Species Detected in ", PlotParkName())})
   
   PlotRichnessCaption<-reactive({paste0("Number of bird species detected during monitoring in ",PlotParkName()," at ",PlotBandOut(),
-    ". The horizontal axis indicates the year, with the number of points monitored in parenthesis. The vertical axis indicates the 
+    ". The horizontal axis indicates the year, with the number of points monitored at each visit in parenthesis. The vertical axis indicates the 
     number of birds species detected during monitoring. Additional bird species were likely present at the points, but not detected.")})
   
   observe({
@@ -795,6 +837,7 @@ shinyServer(function(input,output,session){
       output$RichnessPlot <- plotly::renderPlotly({
         req(input$ParkPlot)
         df <- richnessPlot(object = PlotParkUse(), band = PlotBandUse(), visits = PlotVisitUse(), plot = FALSE)
+        # ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
         plotly::plot_ly(df,
                         hoverinfo = "text", 
                         text = ~paste0("Year: ", Year, "<br>Species observed: ", Richness),
@@ -819,7 +862,7 @@ shinyServer(function(input,output,session){
   PlotBCITitle<-reactive({paste0("Bird Community Index for ",PlotParkName())})
   
   PlotBCICaption<-reactive({paste0("Bird Community Index (BCI) for ",PlotParkName()," at ", PlotBandOut(),
-      ". The horizontal axis indicates the year, with the number of points monitored in parenthesis.  
+      ". The horizontal axis indicates the year, with the number of points monitored at each visit in parenthesis.  
       The points on the graph denote the average (mean) BCI for points monitored during each year for the selected visits.")})
   
   output$BCICaption<-renderText({
@@ -834,6 +877,7 @@ shinyServer(function(input,output,session){
           req(input$ParkPlot)
           df <- BCIPlot(object = PlotParkUse(), band = PlotBandUse(), visits = PlotVisitUse(), plot = FALSE,
                         type = {if(Network == "NETN") "NETN_Forest_BCI" else "Cent_Appal"})
+                                #    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
           cols <- RColorBrewer::brewer.pal(4, "BuGn")
           lo <- c(0, 40, 52, 60); hi <- c(40, 52, 60, 80)
           labs <- c("Low Integrity", "Medium Integrity", "High Integrity", "Highest Integrity")
@@ -885,7 +929,7 @@ shinyServer(function(input,output,session){
   
   NPSpeciesURL<-reactive({
     req(input$ParkList)
-    paste0("https://irmaservices.nps.gov/v3/rest/npspecies/checklist/",input$ParkList,"/bird?format=Json")
+    paste0("https://irmaservices.nps.gov/NPSpecies/v3/rest/checklist/",input$ParkList,"/birds")
   })
   
   NPSpeciesList<-reactive({
@@ -899,7 +943,7 @@ shinyServer(function(input,output,session){
   
   MonitoringList<-reactive({
     req(input$ParkList)
-    (data.frame( 'Latin.Name'= getChecklist(object=BirdData[[input$ParkList]], points=ListPoints(),out.style="Latin"))) %>% 
+    tibble::as_tibble(data.frame( 'Latin.Name'= getChecklist(object=BirdData[[input$ParkList]], points=ListPoints(),out.style="Latin"))) %>% 
       mutate('Common Name' = getBirdNames(object=BirdData[input$ParkList], names=Latin.Name, in.style="Latin",out.style = "common"),
           'AOU Code' = getBirdNames(object=BirdData[input$ParkList], names=Latin.Name, in.style="Latin",out.style = "AOU")) %>% 
       select(`Common Name`, 'Latin Name'= Latin.Name, `AOU Code`) %>% arrange(`Common Name`) 

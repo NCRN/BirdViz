@@ -46,3 +46,6 @@ Citations<-switch(Network,
                   NETN=includeHTML("./www/NETN/Citations.html"),
                   NCBN=includeHTML("./www/NCBN/Citations.html")
 )
+
+## calculate the maximum number of species observed at a point in the focal park, which we'll use to set the color bands for the map points
+

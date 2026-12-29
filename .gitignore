@@ -1,1 +1,9 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
 secrets.R
+Data/
+Data/NCRN/
+Data/ERMN/
+sandbox_ERMNdata.R
