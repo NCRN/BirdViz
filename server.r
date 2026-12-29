@@ -546,19 +546,35 @@ shinyServer(function(input,output,session){
   
   BCIBase<-reactive({
     withProgress(message="Calculating...  Please Wait",value=1,{
-      BCI(object=BirdData, years=input$TableYear ,band=TableBandUse(), type={if(Network == "NETN") "NETN_Forest_BCI" else "Cent_Appal"} )
-    })
+     temp <-  BCI(object=BirdData, years=input$TableYear , band=TableBandUse(), type={if(Network == "NETN") "NETN_Forest_BCI" else "Cent_Appal"} )
+       # if BCIBase is NULL (i.e. there is no data in that year), then an error is printed... make an empty tibble instead to fill the BCIBase object
+     if(is.null(temp)) {
+       temp <- tibble()     
+     } else {
+         temp
+       }
+      })
   })    
   
+  
   BCIPoint<-reactive({
-    BCIBase() %>% 
-    {if (input$ParkTable!="All") filter(.,Admin_Unit_Code==input$ParkTable) else .} %>%
-      dplyr::select(Admin_Unit_Code, Point_Name,BCI,BCI_Category) %>% 
-      mutate(Park=factor(getParkNames(object=BirdData[Admin_Unit_Code]))) %>% 
-      select(Park, "Point Name"=Point_Name, "BCI Category"=BCI_Category)
+    if(nrow(BCIBase()) > 0) {
+      BCIBase() %>% 
+        {if (input$ParkTable!="All") filter(.,Admin_Unit_Code==input$ParkTable) else .} %>%
+        dplyr::select(Admin_Unit_Code, Point_Name,BCI,BCI_Category) %>% 
+        mutate(Park=factor(getParkNames(object=BirdData[Admin_Unit_Code]))) %>% 
+        select(Park, "Point Name"=Point_Name, "BCI Category"=BCI_Category)
+    } else {
+      # Following line of code is adapted from this Source - https://stackoverflow.com/a/72348714
+      # Posted by R Moore, modified by community. See post 'Timeline' for change history
+      # Retrieved 2026-12-29, License - CC BY-SA 4.0
+      tibble::tibble(!!!c("Park","Point Name","BCI Category"), .rows = 0, .name_repair = ~ c("Park","Point Name","BCI Category"))
+}
   })
-
-    BCIPark<-reactive({
+  
+  
+  BCIPark<-reactive({
+    if(nrow(BCIBase()) > 0) {
     BCIBase() %>% 
       group_by(Admin_Unit_Code) %>% 
       dplyr::summarize("Mean BCI" = round (mean(BCI), digits=1)) %>%    
@@ -566,11 +582,20 @@ shinyServer(function(input,output,session){
       rbind(round(mean(BCIBase()$BCI),digits=1 )) %>% 
       mutate("Park BCI Category"=
                c("Low Integrity", "Medium Integrity","High Integrity","Highest Integrity")[findInterval(`Mean BCI`,
-                                                                  vec=c(0,40.1,52.1,60.1,77.1))] ) %>% 
+                                                                                                        vec=c(0,40.1,52.1,60.1,77.1))] ) %>% 
       t() %>% 
       "colnames<-"(c(getParkNames(BirdData)[getParkNames(BirdData,"code") %in% unique(BCIBase()$Admin_Unit_Code)],"All Parks")  )
-  })  #complicated colnames statement covers the case where some park have no data in certain years. 
+    } else {
+      # Following line of code is adapted from this Source - https://stackoverflow.com/a/72348714
+      # Posted by R Moore, modified by community. See post 'Timeline' for change history
+      # Retrieved 2026-12-29, License - CC BY-SA 4.0
+      tibble::tibble(!!!c("All Parks"), .rows = 0, .name_repair = ~ c("All Parks"))
+      
+    }
+      })  #complicated colnames statement covers the case where some park have no data in certain years. 
+
   
+
   BCIPointTitle<-reactive(paste0("Bird Community Index by Point: ",input$TableYear))
   
   BCIPointCaption<-reactive({paste0("The Bird Comminity Index (BCI) for each monitoring point during ", input$TableYear," based on detections at ", BandOut(),
@@ -648,28 +673,50 @@ shinyServer(function(input,output,session){
            bci=BCIPark())
   })
   
-  output$PointTable<-DT::renderDataTable( 
-    datatable(
-      data=PointTableData(),rownames=F,caption=PointTableCaption(), 
-      class="display compact",selection="single", #extensions="TableTools", 
-      options=list(dom = 'T<"clear">lfrtip',
-                   lengthMenu=c(10, 25, 100, 250)
-                 #, tableTools=list(sSwfPath=copySWF('www',pdf=TRUE),aButtons=list('copy','print','csv','pdf'))
-      )
-    ),
+  output$PointTable<-
+      DT::renderDataTable( 
+      if(nrow(BCIBase()) > 0) {
+        datatable(
+          data=PointTableData(),rownames=F,caption=PointTableCaption(), 
+          class="display compact",selection="single", #extensions="TableTools", 
+          options=list(dom = 'T<"clear">lfrtip',
+                       lengthMenu=c(10, 25, 100, 250)
+                       #, tableTools=list(sSwfPath=copySWF('www',pdf=TRUE),aButtons=list('copy','print','csv','pdf'))
+          )
+        )
+      } else {
+        datatable(data = data.frame("Message" = c("No data were collected in this year")),rownames=F,
+                  caption=PointTableCaption(), 
+                  class="display compact", #extensions="TableTools", 
+                  options=list(dom='T<"clear">t', ordering=FALSE
+                               #, tableTools=list(sSwfPath=copySWF('.',pdf=TRUE),aButtons=list('copy','print','csv','pdf'))
+                  ), 
+                  selection="none")
+      }
+      ,
     server=F)
+    
   
   
   
-  output$ParkTable<-DT::renderDataTable({
-    datatable(
-      data=ParkTableData(), caption=ParkTableCaption(), class="display compact", #extensions = 'TableTools',
-      options=list(dom='T<"clear">t', ordering=FALSE
-                   #, tableTools=list(sSwfPath=copySWF('.',pdf=TRUE),aButtons=list('copy','print','csv','pdf'))
-      ), 
-      selection="none")
-  })
-  
+  output$ParkTable<- DT::renderDataTable( 
+    if(nrow(BCIBase()) > 0) {
+      datatable(
+        data=ParkTableData(), caption=ParkTableCaption(), class="display compact", #extensions = 'TableTools',
+        options=list(dom='T<"clear">t', ordering=FALSE
+                     #, tableTools=list(sSwfPath=copySWF('.',pdf=TRUE),aButtons=list('copy','print','csv','pdf'))
+        ), 
+        selection="none")
+    } else {
+      datatable(data = data.frame("Message" = c("No data were collected in this year")), rownames = FALSE,
+                caption=ParkTableCaption(), class="display compact", #extensions = 'TableTools',
+                options=list(dom='T<"clear">t', ordering=FALSE
+                             #, tableTools=list(sSwfPath=copySWF('.',pdf=TRUE),aButtons=list('copy','print','csv','pdf'))
+                ), 
+                selection="none")
+    }
+    ,
+    server=F)
   
   
   #### Point Select in the table ####
@@ -678,7 +725,7 @@ shinyServer(function(input,output,session){
   #### refocus the map on click and make popup ####
   observeEvent(
     input$PointTable_rows_selected,{
-      RowSelect<-input$PointTable_rows_selected #shorter name for convience
+      RowSelect<-input$PointTable_rows_selected #shorter name for conenvience
   
       PointSelected<-getPoints(BirdData) %>% 
         group_by(Point_Name) %>% 
@@ -691,10 +738,12 @@ shinyServer(function(input,output,session){
       updateNavbarPage(session,inputId="MainNavBar", selected = "Map")
       
       updateRadioButtons(session, inputId="MapValues",
-                         selected=ifelse(input$TableValues=="detects","individual",input$TableValues)) 
+                         selected=ifelse(input$TableValues=="detects","individual",
+                                                input$TableValues)) 
       updateSliderInput(session ,inputId="MapYear", 
                         value=ifelse(input$TableValues %in% c("individual","detects"),PointTableData()[RowSelect,"Year"],input$TableYear  ))
-      updateRadioButtons(session, inputId="MapBand",selected=ifelse(input$TableValues=="individual",input$TableBand,"All"))
+      updateRadioButtons(session, inputId="MapBand",selected= input$TableBand#ifelse(input$TableValues=="individual",input$TableBand,"All")
+                           )
       
       
       updateRadioButtons(session, inputId="MapVisitSelect", 
@@ -725,7 +774,7 @@ shinyServer(function(input,output,session){
                 paste(getChecklist(BirdData,points=PointSelected$Point_Name, years=input$MapYear,  band=TableBandUse(),
                             out.style=input$MapNames),collapse="<br/>")) ,
                       
-            bci=paste(sep="<br/>", PointSelected$Point_Name, paste0('BCI Value: ',PointTableData()[RowSelect,"BCI"]),
+            bci=paste(sep="<br/>", PointSelected$Point_Name, paste0('BCI Value: ',PointTableData()[RowSelect,"BCI Category"]),
                 paste('BCI Category: ',PointTableData()[RowSelect,"BCI Category"]) )
           )
         )
