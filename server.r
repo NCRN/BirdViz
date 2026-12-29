@@ -11,6 +11,7 @@ library(shinyjs)
 library(htmlwidgets)
 library(Hmisc)
 library(jsonlite, pos=100)
+library(plotly)
 source('secrets.R')
 
 
