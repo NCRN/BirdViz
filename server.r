@@ -886,7 +886,7 @@ shinyServer(function(input,output,session){
   
   NPSpeciesURL<-reactive({
     req(input$ParkList)
-    paste0("http://irmaservices.nps.gov/v3/rest/npspecies/checklist/",input$ParkList,"/bird?format=Json")
+    paste0("https://irmaservices.nps.gov/NPSpecies/v3/rest/checklist/",input$ParkList,"/birds")
   })
   
   NPSpeciesList<-reactive({
