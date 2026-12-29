@@ -65,6 +65,7 @@ shinyServer(function(input,output,session){
   observe({
     ### Maps
     toggle( id="SpeciesControls" , condition= (input$MapValues=="individual"))
+    toggle(id="MapNames", condition=input$MapValues %in% c("richness","individual"))
     toggleState( id='SpeciesValues', condition=( input$MapSpecies!=""))
     toggle(id = "ColorOptionSelector", condition = (input$MapValues == "richness"))
     toggle(id="EBirdTitle", condition=(input$MapValues=="individual"))
@@ -264,12 +265,11 @@ shinyServer(function(input,output,session){
   circleLegend<-reactive({
     switch(input$MapValues,
            richness="# of Species",
-           individual={
-             req(input$MapSpecies)
-               paste0(getBirdNames(object=BirdData[[1]], names =  input$MapSpecies, in.style="AOU", 
-                                        out.style = input$MapNames), "s<br>Detected") },
-           bci="Bird Community Index")
-  })
+           individual={req(input$MapSpecies)
+             Name<-getBirdNames(object=BirdData[[1]], names=input$MapSpecies, in.style="AOU", out.style=input$MapNames)
+             if(input$MapNames=="Latin") Name<-paste0("<i>",Name,"</i>")
+             paste0(Name, "s<br>Detected")},
+           bci="Bird Community Index")})
   
   #### Color function for circles ####
   MapColors<-reactive({
@@ -351,12 +351,16 @@ shinyServer(function(input,output,session){
             
               richness=  paste(collapse="<br/>",
                 paste(ShapeClick$id, ':',circleData()[circleData()$Point_Name==ShapeClick$id,]$Values, "Species","<br/>","<br/>",collapse=" "),
-                paste(getChecklist(BirdData,points=ShapeClick$id, years=input$MapYear,band=MapBandUse(),visit=MapVisitUse(), 
-                                   out.style=input$MapNames),collapse="<br/>") ),
+                paste({Name<-getChecklist(BirdData,points=ShapeClick$id, years=input$MapYear,band=MapBandUse(),visit=MapVisitUse(),
+                                          out.style=input$MapNames)
+                if(input$MapNames=="Latin") paste0("<i>",Name,"</i>") else Name},collapse="<br/>") ),
                                                  
                 individual=paste(collapse="<br/>", 
-                  paste(ShapeClick$id,"<br/>"),
-                  paste(circleData()[circleData()$Point_Name==ShapeClick$id,]$Values,"detected", collapse=" ")),
+                                 paste(ShapeClick$id,"<br/>"),
+                                 paste(circleData()[circleData()$Point_Name==ShapeClick$id,]$Values,
+                                       {Name<-getBirdNames(object=BirdData[[1]], names=input$MapSpecies, in.style="AOU", out.style=input$MapNames)
+                                       if(input$MapNames=="Latin") paste0("<i>",Name,"</i>") else Name},
+                                       "detected", collapse=" ")),,
                                                
                   bci=paste(sep="<br/>", ShapeClick$id,paste0('BCI Value: ',circleData()[circleData()$Point_Name==ShapeClick$id,]$BCI),
                      paste('BCI Category: ', circleData()[circleData()$Point_Name==ShapeClick$id,]$Values) )
@@ -447,8 +451,8 @@ shinyServer(function(input,output,session){
   #### Bird name to use for titles and captions ####
   BirdName<-reactive({
     req(input$TableSpecies)
-    getBirdNames(object=BirdData[[1]], names =  input$TableSpecies, in.style="AOU", out.style = input$TableNames)
-    })
+    Name<-getBirdNames(object=BirdData[[1]], names=input$TableSpecies, in.style="AOU", out.style=input$TableNames)
+    if(input$TableNames=="Latin") paste0("<i>",Name,"</i>") else Name})
   
   
   #### Band to display in titles and captions ####
@@ -649,7 +653,7 @@ shinyServer(function(input,output,session){
   
   output$PointTable<-DT::renderDataTable( 
     datatable(
-      data=PointTableData(),rownames=F,caption=PointTableCaption(), 
+      data=PointTableData(),rownames=F,caption=HTML(PointTableCaption()), 
       class="display compact",selection="single", #extensions="TableTools", 
       options=list(dom = 'T<"clear">lfrtip',
                    lengthMenu=c(10, 25, 100, 250)
@@ -662,7 +666,7 @@ shinyServer(function(input,output,session){
   
   output$ParkTable<-DT::renderDataTable({
     datatable(
-      data=ParkTableData(), caption=ParkTableCaption(), class="display compact", #extensions = 'TableTools',
+      data=ParkTableData(), caption=HTML(ParkTableCaption()), class="display compact", #extensions = 'TableTools',
       options=list(dom='T<"clear">t', ordering=FALSE
                    #, tableTools=list(sSwfPath=copySWF('.',pdf=TRUE),aButtons=list('copy','print','csv','pdf'))
       ), 
@@ -721,8 +725,9 @@ shinyServer(function(input,output,session){
                        
             richness= paste(collapse="<br/>",
                 paste(PointSelected$Point_Name,':',PointTableData()[RowSelect,"Species"], "Species","<br/>","<br/>",collapse=" "),
-                paste(getChecklist(BirdData,points=PointSelected$Point_Name, years=input$MapYear,  band=TableBandUse(),
-                            out.style=input$MapNames),collapse="<br/>")) ,
+                paste({Name<-getChecklist(BirdData,points=PointSelected$Point_Name, years=input$MapYear, band=TableBandUse(),
+                                          out.style=input$MapNames)
+                if(input$MapNames=="Latin") paste0("<i>",Name,"</i>") else Name},collapse="<br/>")) ,
                       
             bci=paste(sep="<br/>", PointSelected$Point_Name, paste0('BCI Value: ',PointTableData()[RowSelect,"BCI"]),
                 paste('BCI Category: ',PointTableData()[RowSelect,"BCI Category"]) )
@@ -787,8 +792,9 @@ shinyServer(function(input,output,session){
   PlotParkName<-reactive(if (input$ParkPlot=="All") paste("All",Network,"Parks") else getParkNames(PlotParkUse(),"short" ))
   
   #### Detects Plot ####
-  PlotBirdName<-reactive(getBirdNames(object=BirdData[[1]], names =  input$PlotSpecies, 
-                                      in.style="AOU", out.style = input$PlotNames))
+  PlotBirdName<-reactive({
+    Name<-getBirdNames(object=BirdData[[1]], names=input$PlotSpecies, in.style="AOU", out.style=input$PlotNames)
+    if(input$PlotNames=="Latin") paste0("<i>",Name,"</i>") else Name})
   
   PlotDetectTitle<-reactive({paste0(PlotBirdName(),"s Detected per Point in ",PlotParkName() )})  
   
@@ -957,6 +963,6 @@ shinyServer(function(input,output,session){
         All=NPSpeciesList(),
         Points=MonitoringList()
       )
-    )
+    ) %>% formatStyle("Latin Name", fontStyle="italic")
   )
   }) #End Shiny Server function

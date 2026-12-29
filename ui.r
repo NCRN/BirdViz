@@ -30,7 +30,10 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
         .info-popup-close {position:absolute; top:12px; right:16px; font-size:24px; color:#888;
           border:none; background:none; cursor:pointer;}
         .info-popup-close:hover {color:#333;}
-      "))),
+          body:has([name=MapNames][value=Latin]:checked) #MapSpecies ~ .selectize-control {font-style:italic;}
+          body:has([name=TableNames][value=Latin]:checked) #TableSpecies ~ .selectize-control {font-style:italic;}
+          body:has([name=PlotNames][value=Latin]:checked) #PlotSpecies ~ .selectize-control {font-style:italic;}
+        "))),
       tags$head(tags$script(HTML("
         $(document).on('click', '.info-icon-btn', function() {
           var id = $(this).data('target');
@@ -39,6 +42,7 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
         $(document).on('click', '.info-popup-close, .info-popup-overlay', function() {
           $('.info-popup-overlay, .info-popup-box').removeClass('active');
         });
+        document.addEventListener('click', function(e) {if (!$(e.target).closest('.leaflet-popup').length) $('.leaflet-popup').remove();}, true);
       ")))
       
     ),
@@ -59,10 +63,11 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
       
       div(id="SpeciesControls",
           tags$div(title="Species to display on map",
-                   selectizeInput(inputId="MapSpecies",choices=NULL,label="Species")), #updated in server.r
-          tags$div(title="Use common name, Latin name, or American Ornithological Union code",
-               radioButtons(inputId="MapNames",label="Names:", choices=c("Common"="common","Latin"="Latin","AOU"="AOU"), inline=TRUE))
+                   selectizeInput(inputId="MapSpecies",choices=NULL,label="Species"))
       ),
+      tags$div(title="Use common name, Latin name, or American Ornithological Union code",
+               radioButtons(inputId="MapNames",label="Names:", choices=c("Common"="common","Latin"="Latin","AOU"="AOU"), inline=TRUE)),
+      
       tags$div(title="Choose which year's data to display",
                selectizeInput(inputId="MapYear", label="Year:", selected=Years$End , choices= seq(Years$Start,Years$End,1))
       ),
@@ -153,12 +158,12 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
     ),
     
     column(9, 
-      h2(textOutput("ParkTableTitle")),
+      h2(htmlOutput("ParkTableTitle")),
       DT::dataTableOutput("ParkTable"),
       br(),
       br(),
       hr(style="border: solid 1px black"),
-      h2(textOutput("TableTitle")),
+      h2(htmlOutput("TableTitle")),
       DT::dataTableOutput("PointTable"),
       br(),
       h3("Click on any row to see that location on the map.")
@@ -202,7 +207,7 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
         ),
         tabPanel(tags$div(title="Graphs of number of birds observed","Individual Species"), value="Detects",
                  plotly::plotlyOutput("DetectsPlot"),
-                 textOutput("DetectsCaption")
+                 htmlOutput("DetectsCaption")
         ),
         tabPanel(tags$div(title= "Graphs of Bird Community Index values","Bird Community Index"), value="BCI",
                  plotly::plotlyOutput("BCIPlot"),
