@@ -30,7 +30,7 @@ hr {margin: 5px;}
 .controls {                           
   background-color: white;
   padding: 0 10px 5px 10px;
-  cursor: move;                        
+  cursor: auto;                        
 }                                    
 
 
@@ -91,3 +91,6 @@ padding: 0 0 0 0;
 .tab-content {
   padding: 0 10px;
 }
+
+.controls.panel-default {border-color: #7c8f4f;}
+.hover-popup, .hover-popup * {pointer-events: none !important;}
