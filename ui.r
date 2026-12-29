@@ -13,7 +13,33 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
     div(class="outer",
       tags$head(includeCSS("./www/mapstyles.css") ),# brings in  css file that lets map take up whole screen
       tags$head(HTML('<link rel="icon", href="AH_small_flat_4C_12x16.png", type="image/png" />')), #icon for broswer tab
-      tags$head(includeScript("https://www.nps.gov/common/commonspot/templates/js/federated-analytics.js"))
+      tags$head(includeScript("https://www.nps.gov/common/commonspot/templates/js/federated-analytics.js")),
+      tags$head(tags$style(HTML("
+        .tab-pane {position: relative;}
+        .info-icon-btn {position:absolute; top:8px; right:8px; width:28px; height:28px; border-radius:50%;
+          background:#f0f0f0; color:#555; border:1px solid #ddd; display:flex; align-items:center;
+          justify-content:center; font:italic bold 16px Georgia,serif; cursor:pointer; z-index:1001;}
+        .info-icon-btn:hover {background:#e0e0e0; color:#222;}
+        #MapInfoBtn {right:56px;}
+        .info-popup-overlay {position:fixed; top:0; left:0; width:100%; height:100%;
+          background:rgba(0,0,0,0.4); z-index:10699; display:none;}
+        .info-popup-box {position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
+          width:min(90vw,700px); max-height:80vh; overflow-y:auto; background:#fff; border-radius:8px;
+          box-shadow:0 4px 20px rgba(0,0,0,0.3); z-index:10700; padding:24px; display:none;}
+        .info-popup-overlay.active, .info-popup-box.active {display:block;}
+        .info-popup-close {position:absolute; top:12px; right:16px; font-size:24px; color:#888;
+          border:none; background:none; cursor:pointer;}
+        .info-popup-close:hover {color:#333;}
+      "))),
+      tags$head(tags$script(HTML("
+        $(document).on('click', '.info-icon-btn', function() {
+          var id = $(this).data('target');
+          $('#' + id + 'Overlay, #' + id + 'Box').addClass('active');
+        });
+        $(document).on('click', '.info-popup-close, .info-popup-overlay', function() {
+          $('.info-popup-overlay, .info-popup-box').removeClass('active');
+        });
+      ")))
       
     ),
     
@@ -22,7 +48,7 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
     
      #### Map Controls Box ####
     
-    div( id="MapControlPanel", class="panel panel-default controls", 
+    div( id="MapControlPanel", class="panel panel-default well controls", 
       
       h4("Map Controls",class="panel-heading"),
       
@@ -51,7 +77,7 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
       actionButton(inputId="AboutMap", class="btn btn-primary", label="About the map...")),
     
     #### Zoom Box ####
-    div(class="panel panel-default controls",id="ZoomPanel",
+    div(class="panel panel-default well controls",id="ZoomPanel",
                h4("Zoom to",class="panel-heading"),
                fluidRow(
                  column(9,tags$div(title="Choose a park and click 'Go'", uiOutput("ParkZoomControl"))),
@@ -79,23 +105,18 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
   ),#end of fluidRow
   
   ##### About the Map panel ####
-  #hidden(
-    fixedPanel(class="panel panel-primary controls",draggable=TRUE,cursor="auto",top=80,bottom="auto",height="520",
-               left=450,width="500",id="AboutMapPanel",style="padding: 0px",
-               div(class="panel-heading", h4("About the Map" )),
-               div(class="panel-body",style="height: 400px;  overflow-y: scroll",
-                   includeHTML("./www/AboutMap.html")),
-               div(class="panel-footer", 
-                   actionButton(inputId="CloseAboutMap",class="btn btn-primary",label="Close"))  )
- # )
+  tags$div(id="MapInfoBtn", class="info-icon-btn", `data-target`="MapInfo", title="About the map", "i"),
+  tags$div(id="MapInfoOverlay", class="info-popup-overlay"),
+  tags$div(id="MapInfoBox", class="info-popup-box",
+           tags$button(class="info-popup-close", HTML("&times;")),
+           h4("About the Map"), includeHTML("./www/AboutMap.html"))
 ),  #end of Map tab
 
 ####  Tables Tab ####
   tabPanel("Data Tables",
     column(3,
-      wellPanel(
-        h4(strong("Select Data:")),
-        br(),
+           wellPanel(class="panel panel-default controls",
+                     h4("Select Data:", class="panel-heading"),
        
         tags$div(title="Select the type of data you are interested in.",
           radioButtons(inputId="TableValues", label="Type of Data", 
@@ -103,11 +124,8 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
         ),
         tags$div(title="Select a park.",uiOutput("ParkTableSelect"))
       ),
-      wellPanel(
-      
-        h4(strong("Options:")),
-      
-        br(),
+      wellPanel(class="panel panel-default controls",
+                h4("Options:", class="panel-heading"),
         
         tags$div(title="Select a species.",
           selectizeInput(inputId="TableSpecies",choices=NULL, label="Species")), #updated in server.r
@@ -130,7 +148,7 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
         tags$div(title="Use common name, Latin name, or American Ornithological Union code",
           radioButtons(inputId="TableNames",label="Names:", choices=c("Common"="common","Latin"="Latin","AOU"="AOU"), inline=TRUE)),
         
-        actionButton(inputId="AboutTables", class="btn btn-primary", label="About the tables...")
+        NULL
       )
     ),
     
@@ -147,23 +165,18 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
     ),
     
     ##### About the tables panel ####
-   # hidden(
-      fixedPanel(class="panel panel-primary controls",draggable=TRUE,cursor="auto",top=80,bottom="auto",height="520",
-                 left=475,width="500",id="AboutTablesPanel",style="padding: 0px",
-                 div(class="panel-heading", h4("About the Tables" )),
-                 div(class="panel-body",style="height: 400px;  overflow-y: scroll",
-                     includeHTML("./www/AboutTables.html")),
-                 div(class="panel-footer", 
-                     actionButton(inputId="CloseAboutTables",class="btn btn-primary",label="Close"))  )
-   # )
+    tags$div(class="info-icon-btn", `data-target`="TablesInfo", title="About the tables", "i"),
+    tags$div(id="TablesInfoOverlay", class="info-popup-overlay"),
+    tags$div(id="TablesInfoBox", class="info-popup-box",
+             tags$button(class="info-popup-close", HTML("&times;")),
+             h4("About the Tables"), includeHTML("./www/AboutTables.html"))
   ),  # end Tables Tab
   
 ####   Graphs Tab ####
   tabPanel("Graphs",
     column(3,
-      wellPanel(
-        h4(strong("Select Data:")),
-        br(),
+           wellPanel(class="panel panel-default controls",
+                     h4("Select Data:", class="panel-heading"),
         tags$div(title="Select a park.",uiOutput("ParkPlotSelect")),
         tags$div(title="Select a species.",
                  selectizeInput(inputId="PlotSpecies",choices=NULL,label="Species")), #updated in server.r
@@ -176,7 +189,7 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
         tags$div(title="Display maximum bird observations across all visits, or observations from a single visit",
                  uiOutput("VisitSelect")),
 
-        actionButton(inputId="AboutGraphs", class="btn btn-primary", label="About the graphs...")
+        NULL
       )
     ),
     
@@ -184,55 +197,48 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
       tabsetPanel(id="GraphOutputs", type="pills", 
   
         tabPanel(tags$div(title="Graphs of number of species found", "Number of Species"), value="Richness",
-                 plotOutput("RichnessPlot"),
+                 plotly::plotlyOutput("RichnessPlot"),
           textOutput("RichnessCaption")
         ),
         tabPanel(tags$div(title="Graphs of number of birds observed","Individual Species"), value="Detects",
-                 plotOutput("DetectsPlot"),
+                 plotly::plotlyOutput("DetectsPlot"),
                  textOutput("DetectsCaption")
         ),
         tabPanel(tags$div(title= "Graphs of Bird Community Index values","Bird Community Index"), value="BCI",
-          plotOutput("BCIPlot"),
+                 plotly::plotlyOutput("BCIPlot"),
           textOutput("BCICaption")
         )
       )
     ),
-    #hidden(
-      fixedPanel(class="panel panel-primary controls",draggable=TRUE,cursor="auto",top=80,bottom="auto",height="520",
-                 left=475,width="500",id="AboutGraphsPanel",style="padding: 0px",
-                 div(class="panel-heading", h4("About the Graphs" )),
-                 div(class="panel-body",style="height: 400px;  overflow-y: scroll",
-                     includeHTML("./www/AboutGraphs.html")),
-                 div(class="panel-footer", 
-                     actionButton(inputId="CloseAboutGraphs",class="btn btn-primary",label="Close"))  )
-   # )
+    tags$div(class="info-icon-btn", `data-target`="GraphsInfo", title="About the graphs", "i"),
+    tags$div(id="GraphsInfoOverlay", class="info-popup-overlay"),
+    tags$div(id="GraphsInfoBox", class="info-popup-box",
+             tags$button(class="info-popup-close", HTML("&times;")),
+             h4("About the Graphs"), includeHTML("./www/AboutGraphs.html"))
     
   ), # end graphs tab
 
 #### Species List Tab ####
   tabPanel("Species Lists",
     column(3,
-      wellPanel(
+        wellPanel(class="panel panel-default controls", 
+                  h4("Select Data:", class="panel-heading"),
         tags$div(title="Choose the type of species list you want",
                    radioButtons(inputId="SpeciesListType", label=strong("Choose a species list"),
                      choices=c("Only birds found during monitoring"="Points","All birds known from the park"="All"))),
         tags$div(title="Choose a park",uiOutput("ParkListSelect")),
         tags$div(title="Choose one or more monitoring points",uiOutput("PointListSelect")),
-        actionButton(inputId="AboutLists", class="btn btn-primary", label="About the species lists...")
+        NULL
       )
     ),
     column(8,
            DT::dataTableOutput("SpeciesList")
     ),
-   # hidden(
-      fixedPanel(class="panel panel-primary controls",draggable=TRUE,cursor="auto",top=80,bottom="auto",height="520",
-                 left=475,width="500",id="AboutListsPanel",style="padding: 0px",
-                 div(class="panel-heading", h4("About the Species Lists" )),
-                 div(class="panel-body",style="height: 400px;  overflow-y: scroll",
-                     includeHTML("./www/AboutLists.html")),
-                 div(class="panel-footer", 
-                     actionButton(inputId="CloseAboutLists",class="btn btn-primary",label="Close"))  )
-  #  )
+    tags$div(class="info-icon-btn", `data-target`="ListsInfo", title="About the species lists", "i"),
+    tags$div(id="ListsInfoOverlay", class="info-popup-overlay"),
+    tags$div(id="ListsInfoBox", class="info-popup-box",
+             tags$button(class="info-popup-close", HTML("&times;")),
+             h4("About the Species Lists"), includeHTML("./www/AboutLists.html"))
   ),  # end Species List tab
 
   navbarMenu(title="About the Project",

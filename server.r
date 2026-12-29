@@ -11,6 +11,7 @@ library(shinyjs)
 library(htmlwidgets)
 library(Hmisc)
 library(jsonlite, pos=100)
+source('secrets.R')
 
 
 BirdData<-switch(Network,
@@ -28,6 +29,12 @@ names(BirdData)<-ParkList
 names(ParkList)<-getParkNames(BirdData, name.class="short")
 
 ParkBounds<-read.csv(file="./Data/boundboxes.csv", as.is=TRUE)
+
+birdXaxis <- function(object, years, visits) {
+  years <- sort(unique(years))
+  if (anyNA(visits)) visits <- seq(max(unlist(getDesign(object, info = "visits"))))
+  n <- sapply(years, function(y) paste(sapply(visits, function(v) nrow(getVisits(object, years = y, visits = v))), collapse = ","))
+  list(title = "Year", tickvals = years, ticktext = paste0(years, "<br>(", n, ")"))}
 
 shinyServer(function(input,output,session){
   
@@ -64,8 +71,7 @@ shinyServer(function(input,output,session){
     toggle(id="MapEBird", condition = (input$MapValues=="individual"))
     toggle(id="MapEBirdDays", condition =(input$MapEBird & input$MapValues=="individual")) 
     onclick(id="AboutMap", expr= toggle(id="AboutMapPanel"))
-    onclick(id="CloseAboutMap", expr= toggle(id="AboutMapPanel")) 
-    
+
     ### Tables
     toggle(id="TableSpecies", condition=input$TableValues %in% c("individual","detects"))
     toggle(id="TableNames", condition=input$TableValues%in% c("individual","detects"))
@@ -73,18 +79,15 @@ shinyServer(function(input,output,session){
     toggle(id="TableYear2", condition=input$TableValues %in% c("individual") )
     toggle(id="TableZeroHide", condition=input$TableValues %in% c("individual") )
     onclick(id="AboutTables", expr= toggle(id="AboutTablesPanel"))
-    onclick(id="CloseAboutTables", expr= toggle(id="AboutTablesPanel")) 
-    
+
     ###Graphs
     toggle(id="PlotSpecies", condition=input$GraphOutputs=="Detects")
     toggle(id="PlotNames", condition=input$GraphOutputs=="Detects")
     onclick(id="AboutGraphs", expr= toggle(id="AboutGraphsPanel"))
-    onclick(id="CloseAboutGraphs", expr= toggle(id="AboutGraphsPanel")) 
-    
+
     ### SpeciesList
     toggle(id="PointListSelect", condition=input$SpeciesListType=="Points")
     onclick(id="AboutLists", expr= toggle(id="AboutListsPanel"))
-    onclick(id="CloseAboutLists", expr= toggle(id="AboutListsPanel")) 
   })
   
   
@@ -314,6 +317,7 @@ shinyServer(function(input,output,session){
      # clearPopups() %>% {
         switch(ShapeOver$group,
                Circles= addPopups(map=.,lat=ShapeOver$lat+.001, lng=ShapeOver$lng, layerId="MouseOverPopup",
+                                  options=popupOptions(className="hover-popup", closeButton=FALSE),
                   popup=switch(input$MapValues,
                     richness=paste0(ShapeOver$id, ': ',circleData()[circleData()$Point_Name==ShapeOver$id,]$Values, " Species"),
 
@@ -796,11 +800,22 @@ shinyServer(function(input,output,session){
   
   observe({
     if(input$GraphOutputs=="Detects"){
-      output$DetectsPlot <- renderPlot({
+      output$DetectsPlot <- plotly::renderPlotly({
         req(input$ParkPlot, input$PlotSpecies)
-        detectsPlot(object= PlotParkUse(),band=PlotBandUse(),AOU=input$PlotSpecies, visits =PlotVisitUse(),
-                    max=(input$PlotVisit=="All"), plot_title = "") + 
-          ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
+        df <- detectsPlot(object = PlotParkUse(), band = PlotBandUse(), AOU = input$PlotSpecies, visits = PlotVisitUse(),
+                          max = (input$PlotVisit == "All"), plot = FALSE) %>% ungroup()
+        #+ ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
+        plotly::plot_ly(df, 
+                        hoverinfo = "text", 
+                        text = ~paste0("Year: ", Year, "<br>Visit: ", visit, "<br>Mean birds per point: ", round(Mean, 2)),
+                        x = ~Year, 
+                        y = ~Mean, 
+                        color = ~visit, 
+                        colors = "Dark2", 
+                        type = "scatter", 
+                        mode = "lines+markers") %>%
+          plotly::layout(xaxis = birdXaxis(PlotParkUse(), df$Year, PlotVisitUse()),
+                         yaxis = list(title = "Mean number of birds detected per point", rangemode = "tozero"))
       })}
   })
   
@@ -819,10 +834,20 @@ shinyServer(function(input,output,session){
   
   observe({
     if(input$GraphOutputs=="Richness"){
-      output$RichnessPlot <- renderPlot({
+      output$RichnessPlot <- plotly::renderPlotly({
         req(input$ParkPlot)
-        richnessPlot(object= PlotParkUse(), band=PlotBandUse(), visits=PlotVisitUse(),  plot_title = "") + 
-          ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
+        df <- richnessPlot(object = PlotParkUse(), band = PlotBandUse(), visits = PlotVisitUse(), plot = FALSE)
+        # ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
+        plotly::plot_ly(df,
+                        hoverinfo = "text", 
+                        text = ~paste0("Year: ", Year, "<br>Species observed: ", Richness),
+                        x = ~Year, 
+                        y = ~Richness, 
+                        type = "scatter", 
+                        mode = "lines+markers",
+                        marker = list(color = "blue"), line = list(color = "black")) %>%
+          plotly::layout(xaxis = birdXaxis(PlotParkUse(), df$Year, PlotVisitUse()),
+                         yaxis = list(title = "Number of Species Observed", rangemode = "tozero"))
       })
     }
   })
@@ -847,14 +872,32 @@ shinyServer(function(input,output,session){
   
   observe({
     if(input$GraphOutputs=="BCI"){
-      output$BCIPlot <- renderPlot({
+      output$BCIPlot <- plotly::renderPlotly({
         withProgress(message="Calculating...  Please Wait",value=1,{
-        req(input$ParkPlot)
-        BCIPlot(object= PlotParkUse(), band=PlotBandUse(), visits=PlotVisitUse(), 
-                caption=F, type={if(Network == "NETN") "NETN_Forest_BCI" else "Cent_Appal"} ) + 
-          ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
+          req(input$ParkPlot)
+          df <- BCIPlot(object = PlotParkUse(), band = PlotBandUse(), visits = PlotVisitUse(), plot = FALSE,
+                        type = {if(Network == "NETN") "NETN_Forest_BCI" else "Cent_Appal"})
+                                #    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 45, hjust = 1))
+          cols <- RColorBrewer::brewer.pal(4, "BuGn")
+          lo <- c(0, 40, 52, 60); hi <- c(40, 52, 60, 80)
+          labs <- c("Low Integrity", "Medium Integrity", "High Integrity", "Highest Integrity")
+          plotly::plot_ly(df, 
+                          hoverinfo = "text", 
+                          text = ~paste0("Year: ", Year, "<br>BCI: ", round(BCI, 1), "<br>95% CI: ", round(Low, 1), " to ", round(High, 1)),
+                          x = ~Year, 
+                          y = ~BCI, 
+                          type = "scatter", 
+                          mode = "markers", 
+                          marker = list(color = "black"),
+                          error_y = list(array = ~High - BCI, arrayminus = ~BCI - Low, color = "black")) %>%
+            plotly::layout(xaxis = birdXaxis(PlotParkUse(), df$Year, PlotVisitUse()),
+                           yaxis = list(title = "Bird Community Index (+/- 95% CI)", range = c(0, 80)),
+                           shapes = lapply(1:4, function(i) list(type = "rect", xref = "paper", x0 = 0, x1 = 1, y0 = lo[i], y1 = hi[i],
+                                                                 fillcolor = cols[i], line = list(width = 0), layer = "below")),
+                           annotations = lapply(1:4, function(i) list(text = labs[i], xref = "paper", x = 1, y = (lo[i] + hi[i]) / 2,
+                                                                      xanchor = "right", showarrow = FALSE)))
+        })
       })
-      })  
     }
   })
   
@@ -890,7 +933,9 @@ shinyServer(function(input,output,session){
   })
   
   NPSpeciesList<-reactive({
-    fromJSON(NPSpeciesURL())%>% 
+    parsed <- fromJSON(NPSpeciesURL())
+    validate(need(length(parsed) > 0, "There is no National Park Species data available for this park."))
+    parsed %>%
       dplyr::select(CommonNames, ScientificName,Occurrence) %>% 
       arrange(CommonNames) %>% 
       rename('Latin Name'=ScientificName, 'Common Name'=CommonNames)
