@@ -57,7 +57,7 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
       h4("Map Controls",class="panel-heading"),
       
       tags$div(title="Choose the type of data you wish to see",
-        selectizeInput(inputId="MapValues", label="Data to Map", choices=c( "Number of Species"="richness",
+        selectizeInput(inputId="MapValues", label="Data Type:", choices=c( "Number of Species"="richness",
                 "Individual Species"="individual","Bird Community Index (BCI)"="bci"))
       ),
       
@@ -77,17 +77,13 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
                uiOutput("MapVisitSelect")),
       
       tags$div(id = "ColorOptionSelector", title = "Should the color key for species richness be continuous or binned?", 
-               radioButtons(inputId = "MapColorType", label = "ColorType:", choices = c("continuous", "binned"), inline = TRUE)),
+               radioButtons(inputId = "MapColorType", label = "Color Type:", choices = c("Continuous"="continuous", "Binned"="binned" ), inline = TRUE)),
       
-      NULL),
-    
-    #### Zoom Box ####
-    div(class="panel panel-default well controls",id="ZoomPanel",
-        h4("Zoom to",class="panel-heading"),
-        tags$div(title="Choose a park", uiOutput("ParkZoomControl")),
-        hr(),
-        tags$div(title="Increases size of plots for easier viewing",
-                 uiOutput("MapBandZoomSelect"))
+      hr(),
+      tags$div(title="Choose a park", uiOutput("ParkZoomControl")),
+      hr(),
+      tags$div(title="Increases size of plots for easier viewing",
+               uiOutput("MapBandZoomSelect"))
     )#,
     ####  Map Layer Box ####
     # div(class="panel panel-default controls",id="ExtraLayerPanel",
@@ -119,8 +115,8 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
                      h4("Select Data:", class="panel-heading"),
        
         tags$div(title="Select the type of data you are interested in.",
-          radioButtons(inputId="TableValues", label="Type of Data", 
-            choices=c("Number of Species"="richness","Individual Species"="individual", "Bird Community Index (BCI)"="bci"), inline=F)
+                 selectizeInput(inputId="TableValues", label="Data Type:", 
+                                choices=c("Number of Species"="richness","Individual Species"="individual", "Bird Community Index (BCI)"="bci"))
         ),
         tags$div(title="Select a park.",uiOutput("ParkTableSelect"))
       ),
@@ -135,8 +131,8 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
         ),
         
         tags$div(title="Select a range of one or more years.",
-          selectizeInput(inputId="TableYear2", label="Year:", selected=Years$Start:Years$End , 
-                         choices= seq(Years$Start,Years$End,1), multiple=T)
+                 selectizeInput(inputId="TableYear2", label="Year(s):", choices=seq(Years$Start,Years$End,1), multiple=T,
+                                options=list(placeholder="All years", plugins=list("remove_button")))
         ),
         
         tags$div(title="Include birds at what distance from the observer?", uiOutput ("TableBandSelect")),
@@ -224,7 +220,7 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
         wellPanel(class="panel panel-default controls", 
                   h4("Select Data:", class="panel-heading"),
         tags$div(title="Choose the type of species list you want",
-                   radioButtons(inputId="SpeciesListType", label=strong("Choose a species list"),
+                   radioButtons(inputId="SpeciesListType", label=strong("Choose a species list:"),
                      choices=c("Only birds found during monitoring"="Points","All birds known from the park"="All"))),
         tags$div(title="Choose a park",uiOutput("ParkListSelect")),
         tags$div(title="Choose one or more monitoring points",uiOutput("PointListSelect")),

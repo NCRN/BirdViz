@@ -112,7 +112,7 @@ shinyServer(function(input,output,session){
   names(BandChoices)<-paste0("0-",BandsAvailable$MaxDistance, " meters")
   
   output$MapBandSelect<-renderUI({
-    radioButtons(inputId = "MapBand", label="Distance from Observer", choices=BandChoices, inline=T)
+    radioButtons(inputId = "MapBand", label="Distance from Observer:", choices=BandChoices, inline=T)
     
   })
   
@@ -136,7 +136,7 @@ shinyServer(function(input,output,session){
   
   observeEvent(BirdNames(), 
                handlerExpr = {
-                 updateSelectizeInput(session,inputId="MapSpecies",label="Species", 
+                 updateSelectizeInput(session,inputId="MapSpecies",label="Species:", 
                                       choices=BirdNames(), options = list(placeholder='Choose a species'),
                                       selected=if(RV$Map) input$MapSpecies else BirdNames()[1])
                }
@@ -147,16 +147,18 @@ shinyServer(function(input,output,session){
 
   #### Zoom Control for Map ####
   output$ParkZoomControl<-renderUI({
-    selectInput(inputId="ParkZoom",label=NULL, choices=c("All Parks"=Network,ParkList))
+    selectInput(inputId="ParkZoom",label="Park Zoom:", choices=c("All Parks"=Network,ParkList))
   })
   ## Zoom radius
   BandZoomChoices<-BandsAvailable$MaxDistance
   names(BandZoomChoices)<-paste0(BandsAvailable$MaxDistance, " meters")
   
   output$MapBandZoomSelect<-renderUI({
-    radioButtons(inputId = "PointSize", label="PointSize", choices=BandZoomChoices, inline=T)
+    radioButtons(inputId = "PointSize", label="Point Size:", choices=BandZoomChoices, inline=T)
     
   })
+  
+  TableYears<-reactive({if(is.null(input$TableYear2)) Years$Start:Years$End else input$TableYear2})
   
   ##### Set up Map ####
   
@@ -409,7 +411,7 @@ shinyServer(function(input,output,session){
   
   #### Make Park Control and decide which park is requested ####
   output$ParkTableSelect<-renderUI({
-    selectizeInput(inputId="ParkTable",label="Park", choices=c("All Parks"="All", ParkList ), selected="All" ) 
+    selectizeInput(inputId="ParkTable",label="Park:", choices=c("All Parks"="All", ParkList ), selected="All" ) 
   })
   
   
@@ -418,7 +420,7 @@ shinyServer(function(input,output,session){
   
   
   output$TableBandSelect<-renderUI({
-    radioButtons(inputId = "TableBand", label="Distance from Observer", choices=BandChoices, inline=T)
+    radioButtons(inputId = "TableBand", label="Distance from Observer:", choices=BandChoices, inline=T)
     
   })
   TableBandUse<-reactive({seq(as.numeric(input$TableBand)) })
@@ -437,7 +439,7 @@ shinyServer(function(input,output,session){
   
   observeEvent(BirdTableNames(), 
     handlerExpr = {
-      updateSelectizeInput(session,inputId="TableSpecies",label="Species", 
+      updateSelectizeInput(session,inputId="TableSpecies",label="Species:", 
           choices=BirdTableNames(), options = list(placeholder='Choose a species'),
           selected=if(RV$Table) input$TableSpecies else BirdTableNames()[1])
       }
@@ -466,7 +468,7 @@ shinyServer(function(input,output,session){
   
   IndividualBase<-reactive({
     req(input$TableYear, input$TableBand, input$TableSpecies)
-    CountXVisit(object=BirdData, years=input$TableYear2, band=TableBandUse(), AOU=input$TableSpecies, max = TRUE)
+    CountXVisit(object=BirdData, years=TableYears(), band=TableBandUse(), AOU=input$TableSpecies, max = TRUE)
   })
   
   IndividualPoint<-reactive({
@@ -496,14 +498,14 @@ shinyServer(function(input,output,session){
   
   IndividualPointTitle<-reactive({paste(BirdName()," Data")})
   
-  IndividualPointCaption<-reactive({  paste0('Number of ',BirdName(),'s detected at each monitoring point from ', min(input$TableYear2),' to ', max(input$TableYear2),'. This table includes birds detected at ',BandOut(),' from the observer. To see all instances where the bird was detected, and not instances where the bird was absent, choose the "Individual Species - All detections" table instead.')
+  IndividualPointCaption<-reactive({  paste0('Number of ',BirdName(),'s detected at each monitoring point from ', min(TableYears()),' to ', max(TableYears()),'. This table includes birds detected at ',BandOut(),' from the observer. To see all instances where the bird was detected, and not instances where the bird was absent, choose the "Individual Species - All detections" table instead.')
   })
   
   IndividualParkTitle<-reactive({paste("Mean number of ",BirdName()," Detected per Point")})
   
   IndividualParkCaption<-reactive({
     req(BirdName(), input$TableYear, BandOut())
-    paste0("Mean number of ",BirdName(),"s detected per monitoring point in each park from ",min(input$TableYear2)," to ", max(input$TableYear2),". 
+    paste0("Mean number of ",BirdName(),"s detected per monitoring point in each park from ",min(TableYears())," to ", max(TableYears()),". 
     This is the number of birds detected during a visit divided by the number of monitoring points visited. This table includes birds found at ",
     BandOut()," from the observer.") 
   })
@@ -747,7 +749,7 @@ shinyServer(function(input,output,session){
   })
   
   output$PlotBandSelect<-renderUI({
-    radioButtons(inputId = "PlotBand", label="Distance from Observer", choices=BandChoices, inline=T)
+    radioButtons(inputId = "PlotBand", label="Distance from Observer:", choices=BandChoices, inline=T)
   })
   
 
@@ -777,7 +779,7 @@ shinyServer(function(input,output,session){
   
   observeEvent(BirdPlotNames(), 
                handlerExpr = {
-                 updateSelectizeInput(session,inputId="PlotSpecies",label="Species", 
+                 updateSelectizeInput(session,inputId="PlotSpecies",label="Species:", 
                                       choices=BirdPlotNames(), options = list(placeholder='Choose a species'),
                                       selected=if(RV$Plot) input$PlotSpecies else BirdPlotNames()[1])
                }
@@ -909,7 +911,7 @@ shinyServer(function(input,output,session){
   
   #### Park control for species list ####
   output$ParkListSelect<-renderUI({
-    selectizeInput(inputId="ParkList",label="Park", choices=ParkList ) 
+    selectizeInput(inputId="ParkList",label="Park:", choices=ParkList ) 
   })
   
   ListParkUse<-reactive({  if (input$ParkList=="All") BirdData else BirdData[[input$ParkList]] })
@@ -917,14 +919,13 @@ shinyServer(function(input,output,session){
   output$PointListSelect <-renderUI({
     req(input$ParkList)
     
-    selectizeInput(inputId="ListPointsUse", choices=c("All Points"="All", getPoints(ListParkUse())$Point_Name),
-                   label="Points (optional)", multiple=TRUE, selected="All"
+    selectizeInput(inputId="ListPointsUse", choices=getPoints(ListParkUse())$Point_Name,
+                   label="Points (optional):", multiple=TRUE, options=list(placeholder="All points", plugins=list("remove_button"))
     )
   })
   
   ListPoints<-reactive({
-    req(input$ListPointsUse)
-    if("All" %in% input$ListPointsUse){NA}else{input$ListPointsUse}
+    if(is.null(input$ListPointsUse)) NA else input$ListPointsUse
   })
   
   
