@@ -66,12 +66,12 @@ shinyServer(function(input,output,session){
   observe({
     ### Maps
     toggle( id="SpeciesControls" , condition= (input$MapValues=="individual"))
+    toggle(id="MapNames", condition=input$MapValues %in% c("richness","individual"))
     toggleState( id='SpeciesValues', condition=( input$MapSpecies!=""))
     toggle(id = "ColorOptionSelector", condition = (input$MapValues == "richness"))
     toggle(id="EBirdTitle", condition=(input$MapValues=="individual"))
     toggle(id="MapEBird", condition = (input$MapValues=="individual"))
     toggle(id="MapEBirdDays", condition =(input$MapEBird & input$MapValues=="individual")) 
-    onclick(id="AboutMap", expr= toggle(id="AboutMapPanel"))
 
     ### Tables
     toggle(id="TableSpecies", condition=input$TableValues %in% c("individual","detects"))
@@ -113,7 +113,7 @@ shinyServer(function(input,output,session){
   names(BandChoices)<-paste0("0-",BandsAvailable$MaxDistance, " meters")
   
   output$MapBandSelect<-renderUI({
-    radioButtons(inputId = "MapBand", label="Distance from Observer", choices=BandChoices, inline=T)
+    radioButtons(inputId = "MapBand", label="Distance from Observer:", choices=BandChoices, inline=T)
     
   })
   
@@ -137,7 +137,7 @@ shinyServer(function(input,output,session){
   
   observeEvent(BirdNames(), 
                handlerExpr = {
-                 updateSelectizeInput(session,inputId="MapSpecies",label="Species", 
+                 updateSelectizeInput(session,inputId="MapSpecies",label="Species:", 
                                       choices=BirdNames(), options = list(placeholder='Choose a species'),
                                       selected=if(RV$Map) input$MapSpecies else BirdNames()[1])
                }
@@ -148,17 +148,18 @@ shinyServer(function(input,output,session){
 
   #### Zoom Control for Map ####
   output$ParkZoomControl<-renderUI({
-    selectInput(inputId="ParkZoom",label=NULL,selectize=FALSE,
-                choices=c("All Parks"=Network,ParkList))
+    selectInput(inputId="ParkZoom",label="Park Zoom:", choices=c("All Parks"=Network,ParkList))
   })
   ## Zoom radius
   BandZoomChoices<-BandsAvailable$MaxDistance
   names(BandZoomChoices)<-paste0(BandsAvailable$MaxDistance, " meters")
   
   output$MapBandZoomSelect<-renderUI({
-    radioButtons(inputId = "PointSize", label="PointSize", choices=BandZoomChoices, inline=T)
+    radioButtons(inputId = "PointSize", label="Point Size:", choices=BandZoomChoices, inline=T)
     
   })
+  
+  TableYears<-reactive({if(is.null(input$TableYear2)) Years$Start:Years$End else input$TableYear2})
   
   ##### Set up Map ####
   
@@ -219,8 +220,7 @@ shinyServer(function(input,output,session){
 
   #### Zoom the map ####
   observe({
-    req(input$Zoom)
-    input$Zoom
+    req(input$ParkZoom)
     isolate({
       BoundsUse<-reactive({ as.numeric(ParkBounds[ParkBounds$ParkCode==input$ParkZoom,2:5]) })
       leafletProxy("BirdMap") %>% fitBounds(lat1=BoundsUse()[1],lng1=BoundsUse()[2],lat2=BoundsUse()[3],lng2=BoundsUse()[4])
@@ -265,12 +265,11 @@ shinyServer(function(input,output,session){
   circleLegend<-reactive({
     switch(input$MapValues,
            richness="# of Species",
-           individual={
-             req(input$MapSpecies)
-               paste0(getBirdNames(object=BirdData[[1]], names =  input$MapSpecies, in.style="AOU", 
-                                        out.style = input$MapNames), "s<br>Detected") },
-           bci="Bird Community Index")
-  })
+           individual={req(input$MapSpecies)
+             Name<-getBirdNames(object=BirdData[[1]], names=input$MapSpecies, in.style="AOU", out.style=input$MapNames)
+             if(input$MapNames=="Latin") Name<-paste0("<i>",Name,"</i>")
+             paste0(Name, "s<br>Detected")},
+           bci="Bird Community Index")})
   
   #### Color function for circles ####
   MapColors<-reactive({
@@ -352,12 +351,16 @@ shinyServer(function(input,output,session){
             
               richness=  paste(collapse="<br/>",
                 paste(ShapeClick$id, ':',circleData()[circleData()$Point_Name==ShapeClick$id,]$Values, "Species","<br/>","<br/>",collapse=" "),
-                paste(getChecklist(BirdData,points=ShapeClick$id, years=input$MapYear,band=MapBandUse(),visit=MapVisitUse(), 
-                                   out.style=input$MapNames),collapse="<br/>") ),
+                paste({Name<-getChecklist(BirdData,points=ShapeClick$id, years=input$MapYear,band=MapBandUse(),visit=MapVisitUse(),
+                                          out.style=input$MapNames)
+                if(input$MapNames=="Latin") paste0("<i>",Name,"</i>") else Name},collapse="<br/>") ),
                                                  
                 individual=paste(collapse="<br/>", 
-                  paste(ShapeClick$id,"<br/>"),
-                  paste(circleData()[circleData()$Point_Name==ShapeClick$id,]$Values,"detected", collapse=" ")),
+                                 paste(ShapeClick$id,"<br/>"),
+                                 paste(circleData()[circleData()$Point_Name==ShapeClick$id,]$Values,
+                                       {Name<-getBirdNames(object=BirdData[[1]], names=input$MapSpecies, in.style="AOU", out.style=input$MapNames)
+                                       if(input$MapNames=="Latin") paste0("<i>",Name,"</i>") else Name},
+                                       "detected", collapse=" ")),,
                                                
                   bci=paste(sep="<br/>", ShapeClick$id,paste0('BCI Value: ',circleData()[circleData()$Point_Name==ShapeClick$id,]$BCI),
                      paste('BCI Category: ', circleData()[circleData()$Point_Name==ShapeClick$id,]$Values) )
@@ -409,7 +412,7 @@ shinyServer(function(input,output,session){
   
   #### Make Park Control and decide which park is requested ####
   output$ParkTableSelect<-renderUI({
-    selectizeInput(inputId="ParkTable",label="Park", choices=c("All Parks"="All", ParkList ), selected="All" ) 
+    selectizeInput(inputId="ParkTable",label="Park:", choices=c("All Parks"="All", ParkList ), selected="All" ) 
   })
   
   
@@ -418,7 +421,7 @@ shinyServer(function(input,output,session){
   
   
   output$TableBandSelect<-renderUI({
-    radioButtons(inputId = "TableBand", label="Distance from Observer", choices=BandChoices, inline=T)
+    radioButtons(inputId = "TableBand", label="Distance from Observer:", choices=BandChoices, inline=T)
     
   })
   TableBandUse<-reactive({seq(as.numeric(input$TableBand)) })
@@ -437,7 +440,7 @@ shinyServer(function(input,output,session){
   
   observeEvent(BirdTableNames(), 
     handlerExpr = {
-      updateSelectizeInput(session,inputId="TableSpecies",label="Species", 
+      updateSelectizeInput(session,inputId="TableSpecies",label="Species:", 
           choices=BirdTableNames(), options = list(placeholder='Choose a species'),
           selected=if(RV$Table) input$TableSpecies else BirdTableNames()[1])
       }
@@ -448,8 +451,8 @@ shinyServer(function(input,output,session){
   #### Bird name to use for titles and captions ####
   BirdName<-reactive({
     req(input$TableSpecies)
-    getBirdNames(object=BirdData[[1]], names =  input$TableSpecies, in.style="AOU", out.style = input$TableNames)
-    })
+    Name<-getBirdNames(object=BirdData[[1]], names=input$TableSpecies, in.style="AOU", out.style=input$TableNames)
+    if(input$TableNames=="Latin") paste0("<i>",Name,"</i>") else Name})
   
   
   #### Band to display in titles and captions ####
@@ -466,7 +469,7 @@ shinyServer(function(input,output,session){
   
   IndividualBase<-reactive({
     req(input$TableYear, input$TableBand, input$TableSpecies)
-    CountXVisit(object=BirdData, years=input$TableYear2, band=TableBandUse(), AOU=input$TableSpecies, max = TRUE)
+    CountXVisit(object=BirdData, years=TableYears(), band=TableBandUse(), AOU=input$TableSpecies, max = TRUE)
   })
   
   IndividualPoint<-reactive({
@@ -496,14 +499,14 @@ shinyServer(function(input,output,session){
   
   IndividualPointTitle<-reactive({paste(BirdName()," Data")})
   
-  IndividualPointCaption<-reactive({  paste0('Number of ',BirdName(),'s detected at each monitoring point from ', min(input$TableYear2),' to ', max(input$TableYear2),'. This table includes birds detected at ',BandOut(),' from the observer. To see all instances where the bird was detected, and not instances where the bird was absent, choose the "Individual Species - All detections" table instead.')
+  IndividualPointCaption<-reactive({  paste0('Number of ',BirdName(),'s detected at each monitoring point from ', min(TableYears()),' to ', max(TableYears()),'. This table includes birds detected at ',BandOut(),' from the observer. To see all instances where the bird was detected, and not instances where the bird was absent, choose the "Individual Species - All detections" table instead.')
   })
   
   IndividualParkTitle<-reactive({paste("Mean number of ",BirdName()," Detected per Point")})
   
   IndividualParkCaption<-reactive({
     req(BirdName(), input$TableYear, BandOut())
-    paste0("Mean number of ",BirdName(),"s detected per monitoring point in each park from ",min(input$TableYear2)," to ", max(input$TableYear2),". 
+    paste0("Mean number of ",BirdName(),"s detected per monitoring point in each park from ",min(TableYears())," to ", max(TableYears()),". 
     This is the number of birds detected during a visit divided by the number of monitoring points visited. This table includes birds found at ",
     BandOut()," from the observer.") 
   })
@@ -677,7 +680,7 @@ shinyServer(function(input,output,session){
       DT::renderDataTable( 
       if(nrow(BCIBase()) > 0) {
         datatable(
-          data=PointTableData(),rownames=F,caption=PointTableCaption(), 
+          data=PointTableData(),rownames=F,caption=HTML(PointTableCaption()), 
           class="display compact",selection="single", #extensions="TableTools", 
           options=list(dom = 'T<"clear">lfrtip',
                        lengthMenu=c(10, 25, 100, 250)
@@ -686,30 +689,26 @@ shinyServer(function(input,output,session){
         )
       } else {
         datatable(data = data.frame("Message" = c("No data were collected in this year")),rownames=F,
-                  caption=PointTableCaption(), 
+                  caption=HTML(PointTableCaption()), 
                   class="display compact", #extensions="TableTools", 
                   options=list(dom='T<"clear">t', ordering=FALSE
                                #, tableTools=list(sSwfPath=copySWF('.',pdf=TRUE),aButtons=list('copy','print','csv','pdf'))
                   ), 
                   selection="none")
-      }
-      ,
+      },
     server=F)
     
-  
-  
-  
   output$ParkTable<- DT::renderDataTable( 
     if(nrow(BCIBase()) > 0) {
       datatable(
-        data=ParkTableData(), caption=ParkTableCaption(), class="display compact", #extensions = 'TableTools',
+        data=ParkTableData(), caption=HTML(ParkTableCaption()), class="display compact", #extensions = 'TableTools',
         options=list(dom='T<"clear">t', ordering=FALSE
                      #, tableTools=list(sSwfPath=copySWF('.',pdf=TRUE),aButtons=list('copy','print','csv','pdf'))
         ), 
         selection="none")
     } else {
       datatable(data = data.frame("Message" = c("No data were collected in this year")), rownames = FALSE,
-                caption=ParkTableCaption(), class="display compact", #extensions = 'TableTools',
+                caption=HTML(ParkTableCaption()), class="display compact", #extensions = 'TableTools',
                 options=list(dom='T<"clear">t', ordering=FALSE
                              #, tableTools=list(sSwfPath=copySWF('.',pdf=TRUE),aButtons=list('copy','print','csv','pdf'))
                 ), 
@@ -717,7 +716,6 @@ shinyServer(function(input,output,session){
     }
     ,
     server=F)
-  
   
   #### Point Select in the table ####
   
@@ -771,8 +769,9 @@ shinyServer(function(input,output,session){
                        
             richness= paste(collapse="<br/>",
                 paste(PointSelected$Point_Name,':',PointTableData()[RowSelect,"Species"], "Species","<br/>","<br/>",collapse=" "),
-                paste(getChecklist(BirdData,points=PointSelected$Point_Name, years=input$MapYear,  band=TableBandUse(),
-                            out.style=input$MapNames),collapse="<br/>")) ,
+                paste({Name<-getChecklist(BirdData,points=PointSelected$Point_Name, years=input$MapYear, band=TableBandUse(),
+                                          out.style=input$MapNames)
+                if(input$MapNames=="Latin") paste0("<i>",Name,"</i>") else Name},collapse="<br/>")) ,
                       
             bci=paste(sep="<br/>", PointSelected$Point_Name, paste0('BCI Value: ',PointTableData()[RowSelect,"BCI Category"]),
                 paste('BCI Category: ',PointTableData()[RowSelect,"BCI Category"]) )
@@ -795,7 +794,7 @@ shinyServer(function(input,output,session){
   })
   
   output$PlotBandSelect<-renderUI({
-    radioButtons(inputId = "PlotBand", label="Distance from Observer", choices=BandChoices, inline=T)
+    radioButtons(inputId = "PlotBand", label="Distance from Observer:", choices=BandChoices, inline=T)
   })
   
 
@@ -825,7 +824,7 @@ shinyServer(function(input,output,session){
   
   observeEvent(BirdPlotNames(), 
                handlerExpr = {
-                 updateSelectizeInput(session,inputId="PlotSpecies",label="Species", 
+                 updateSelectizeInput(session,inputId="PlotSpecies",label="Species:", 
                                       choices=BirdPlotNames(), options = list(placeholder='Choose a species'),
                                       selected=if(RV$Plot) input$PlotSpecies else BirdPlotNames()[1])
                }
@@ -837,8 +836,9 @@ shinyServer(function(input,output,session){
   PlotParkName<-reactive(if (input$ParkPlot=="All") paste("All",Network,"Parks") else getParkNames(PlotParkUse(),"short" ))
   
   #### Detects Plot ####
-  PlotBirdName<-reactive(getBirdNames(object=BirdData[[1]], names =  input$PlotSpecies, 
-                                      in.style="AOU", out.style = input$PlotNames))
+  PlotBirdName<-reactive({
+    Name<-getBirdNames(object=BirdData[[1]], names=input$PlotSpecies, in.style="AOU", out.style=input$PlotNames)
+    if(input$PlotNames=="Latin") paste0("<i>",Name,"</i>") else Name})
   
   PlotDetectTitle<-reactive({paste0(PlotBirdName(),"s Detected per Point in ",PlotParkName() )})  
   
@@ -956,7 +956,7 @@ shinyServer(function(input,output,session){
   
   #### Park control for species list ####
   output$ParkListSelect<-renderUI({
-    selectizeInput(inputId="ParkList",label="Park", choices=ParkList ) 
+    selectizeInput(inputId="ParkList",label="Park:", choices=ParkList ) 
   })
   
   ListParkUse<-reactive({  if (input$ParkList=="All") BirdData else BirdData[[input$ParkList]] })
@@ -964,14 +964,13 @@ shinyServer(function(input,output,session){
   output$PointListSelect <-renderUI({
     req(input$ParkList)
     
-    selectizeInput(inputId="ListPointsUse", choices=c("All Points"="All", getPoints(ListParkUse())$Point_Name),
-                   label="Points (optional)", multiple=TRUE, selected="All"
+    selectizeInput(inputId="ListPointsUse", choices=getPoints(ListParkUse())$Point_Name,
+                   label="Points (optional):", multiple=TRUE, options=list(placeholder="All points", plugins=list("remove_button"))
     )
   })
   
   ListPoints<-reactive({
-    req(input$ListPointsUse)
-    if("All" %in% input$ListPointsUse){NA}else{input$ListPointsUse}
+    if(is.null(input$ListPointsUse)) NA else input$ListPointsUse
   })
   
   
@@ -1007,6 +1006,6 @@ shinyServer(function(input,output,session){
         All=NPSpeciesList(),
         Points=MonitoringList()
       )
-    )
+    ) %>% formatStyle("Latin Name", fontStyle="italic")
   )
   }) #End Shiny Server function
