@@ -161,6 +161,58 @@ shinyServer(function(input,output,session){
   
   TableYears<-reactive({if(is.null(input$TableYear2)) Years$Start:Years$End else input$TableYear2})
   
+  #### Reset data buttons ####
+  observeEvent(input$MapReset, {
+    updateSelectizeInput(session, "MapValues", selected="richness")
+    updateSelectizeInput(session, "MapSpecies", selected="ACFL")
+    updateRadioButtons(session, "MapNames", selected="common")
+    updateSelectizeInput(session, "MapYear", selected=Years$End)
+    updateRadioButtons(session, "MapBand", selected=BandChoices[[1]])
+    updateRadioButtons(session, "MapVisit", selected="All")
+    updateRadioButtons(session, "MapColorType", selected="continuous")
+    updateSelectizeInput(session, "ParkZoom", selected=Network)
+    updateRadioButtons(session, "PointSize", selected=BandZoomChoices[[1]])
+  })
+  observeEvent(input$TableReset, {
+    updateSelectizeInput(session, "TableValues", selected="richness")
+    updateSelectizeInput(session, "ParkTable", selected="All")
+    updateSelectizeInput(session, "TableSpecies", selected="ACFL")
+    updateSelectizeInput(session, "TableYear", selected=Years$End)
+    updateSelectizeInput(session, "TableYear2", selected=character(0))
+    updateRadioButtons(session, "TableBand", selected=BandChoices[[1]])
+    updateCheckboxInput(session, "TableZeroHide", value=FALSE)
+    updateRadioButtons(session, "TableNames", selected="common")
+  })
+  observeEvent(input$PlotReset, {
+    updateSelectizeInput(session, "ParkPlot", selected="All")
+    updateSelectizeInput(session, "PlotSpecies", selected="ACFL")
+    updateRadioButtons(session, "PlotNames", selected="common")
+    updateRadioButtons(session, "PlotBand", selected=BandChoices[[1]])
+    updateRadioButtons(session, "PlotVisit", selected="All")
+  })
+  observeEvent(input$ListReset, {
+    updateRadioButtons(session, "SpeciesListType", selected="Points")
+    updateSelectizeInput(session, "ParkList", selected=ParkList[[1]])
+    updateSelectizeInput(session, "ListPointsUse", selected=character(0))
+  })
+  
+  #### Make reset button red when setting defaults are changed ####
+  observe(toggleClass(id="MapReset", class="btn-danger", condition=!identical(
+    c(input$MapValues, input$MapSpecies, input$MapNames, input$MapYear, input$MapBand, input$MapVisit, input$MapColorType, input$ParkZoom, input$PointSize),
+    c("richness", "ACFL", "common", Years$End, BandChoices[[1]], "All", "continuous", Network, BandZoomChoices[[1]]))))
+  
+  observe(toggleClass(id="TableReset", class="btn-danger", condition=!identical(
+    c(input$TableValues, input$ParkTable, input$TableSpecies, input$TableYear, input$TableBand, input$TableZeroHide, input$TableNames, input$TableYear2),
+    c("richness", "All", "ACFL", Years$End, BandChoices[[1]], FALSE, "common"))))
+  
+  observe(toggleClass(id="PlotReset", class="btn-danger", condition=!identical(
+    c(input$ParkPlot, input$PlotSpecies, input$PlotNames, input$PlotBand, input$PlotVisit),
+    c("All", "ACFL", "common", BandChoices[[1]], "All"))))
+  
+  observe(toggleClass(id="ListReset", class="btn-danger", condition=!identical(
+    c(input$SpeciesListType, input$ParkList, input$ListPointsUse),
+    c("Points", ParkList[[1]]))))
+  
   ##### Set up Map ####
   
   output$BirdMap<-renderLeaflet({

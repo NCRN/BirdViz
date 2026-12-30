@@ -56,6 +56,8 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
       
       h4("Map Controls",class="panel-heading"),
       
+      actionButton(inputId="MapReset", label="\u21ba Reset Data", class="btn-block", style="margin-bottom: 10px;"),
+      
       tags$div(title="Choose the type of data you wish to see",
         selectizeInput(inputId="MapValues", label="Data Type:", choices=c( "Number of Species"="richness",
                 "Individual Species"="individual","Bird Community Index (BCI)"="bci"))
@@ -113,6 +115,8 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
     column(3,
            wellPanel(class="panel panel-default controls",
                      h4("Select Data:", class="panel-heading"),
+        
+        actionButton(inputId="TableReset", label="\u21ba Reset Data", class="btn-block", style="margin-bottom: 10px;"),
        
         tags$div(title="Select the type of data you are interested in.",
                  selectizeInput(inputId="TableValues", label="Data Type:", 
@@ -173,6 +177,9 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
     column(3,
            wellPanel(class="panel panel-default controls",
                      h4("Select Data:", class="panel-heading"),
+                     
+        actionButton(inputId="PlotReset", label="\u21ba Reset Data", class="btn-block", style="margin-bottom: 10px;"),
+                     
         tags$div(title="Select a park.",uiOutput("ParkPlotSelect")),
         tags$div(title="Select a species.",
                  selectizeInput(inputId="PlotSpecies",choices=NULL,label="Species")), #updated in server.r
@@ -219,6 +226,9 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
     column(3,
         wellPanel(class="panel panel-default controls", 
                   h4("Select Data:", class="panel-heading"),
+                  
+        actionButton(inputId="ListReset", label="\u21ba Reset Data", class="btn-block", style="margin-bottom: 10px;"),
+                  
         tags$div(title="Choose the type of species list you want",
                    radioButtons(inputId="SpeciesListType", label=strong("Choose a species list:"),
                      choices=c("Only birds found during monitoring"="Points","All birds known from the park"="All"))),
