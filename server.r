@@ -71,7 +71,6 @@ shinyServer(function(input,output,session){
     toggle(id="EBirdTitle", condition=(input$MapValues=="individual"))
     toggle(id="MapEBird", condition = (input$MapValues=="individual"))
     toggle(id="MapEBirdDays", condition =(input$MapEBird & input$MapValues=="individual")) 
-    onclick(id="AboutMap", expr= toggle(id="AboutMapPanel"))
 
     ### Tables
     toggle(id="TableSpecies", condition=input$TableValues %in% c("individual","detects"))
@@ -148,8 +147,7 @@ shinyServer(function(input,output,session){
 
   #### Zoom Control for Map ####
   output$ParkZoomControl<-renderUI({
-    selectInput(inputId="ParkZoom",label=NULL,selectize=FALSE,
-                choices=c("All Parks"=Network,ParkList))
+    selectInput(inputId="ParkZoom",label=NULL, choices=c("All Parks"=Network,ParkList))
   })
   ## Zoom radius
   BandZoomChoices<-BandsAvailable$MaxDistance
@@ -219,8 +217,7 @@ shinyServer(function(input,output,session){
 
   #### Zoom the map ####
   observe({
-    req(input$Zoom)
-    input$Zoom
+    req(input$ParkZoom)
     isolate({
       BoundsUse<-reactive({ as.numeric(ParkBounds[ParkBounds$ParkCode==input$ParkZoom,2:5]) })
       leafletProxy("BirdMap") %>% fitBounds(lat1=BoundsUse()[1],lng1=BoundsUse()[2],lat2=BoundsUse()[3],lng2=BoundsUse()[4])

@@ -79,20 +79,15 @@ navbarPage(title=HTML("<div> <a href=", NetworkURL,"> <img src='ah_small_black.g
       tags$div(id = "ColorOptionSelector", title = "Should the color key for species richness be continuous or binned?", 
                radioButtons(inputId = "MapColorType", label = "ColorType:", choices = c("continuous", "binned"), inline = TRUE)),
       
-      actionButton(inputId="AboutMap", class="btn btn-primary", label="About the map...")),
+      NULL),
     
     #### Zoom Box ####
     div(class="panel panel-default well controls",id="ZoomPanel",
-               h4("Zoom to",class="panel-heading"),
-               fluidRow(
-                 column(9,tags$div(title="Choose a park and click 'Go'", uiOutput("ParkZoomControl"))),
-                 column(3,tags$div(title="Choose a park and click 'Go'",
-                                   actionButton(class="btn btn-primary btn-sm", inputId="Zoom", label="Go"))) 
-               ),
-               hr(),
-               tags$div(title="Increases size of plots for easier viewing",
-                        uiOutput("MapBandZoomSelect")
-               )
+        h4("Zoom to",class="panel-heading"),
+        tags$div(title="Choose a park", uiOutput("ParkZoomControl")),
+        hr(),
+        tags$div(title="Increases size of plots for easier viewing",
+                 uiOutput("MapBandZoomSelect"))
     )#,
     ####  Map Layer Box ####
     # div(class="panel panel-default controls",id="ExtraLayerPanel",
