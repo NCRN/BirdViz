@@ -267,7 +267,7 @@ shinyServer(function(input,output,session){
            richness="# of Species",
            individual={req(input$MapSpecies)
              Name<-getBirdNames(object=BirdData[[1]], names=input$MapSpecies, in.style="AOU", out.style=input$MapNames)
-             if(input$MapNames=="Latin") Name<-paste0("<i>",Name,"</i>")
+             if(input$MapNames=="Latin") Name<-paste0("<em>",Name,"</em>")
              paste0(Name, "s<br>Detected")},
            bci="Bird Community Index")})
   
